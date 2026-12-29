@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "chrome-devtools": {
+      "type": "stdio",
+      "command": "node",
+      "args": [".claude/skills/chrome-devtools/scripts/launch-mcp.mjs"]
+    }
+  }
+}

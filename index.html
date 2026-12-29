@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Degeneracy: Unlimited movies, TV shows, and more</title>
+<meta name="description" content="Degeneracy is a streaming homepage project with an animated 3D poster wall.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23000'/%3E%3Cpath d='M9 6h7a8 10 0 0 1 0 20H9z' fill='%23e50913'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Instrument+Sans:wght@400..700&display=swap">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: { extend: {
+      colors: { brand: '#e50913', row: '#2d2d2d' },
+      fontFamily: { sans: ['"Instrument Sans"', 'Helvetica', 'Arial', 'sans-serif'], logo: ['"Bebas Neue"', 'Impact', 'sans-serif'] },
+    } },
+  };
+</script>
+<script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js" } }
+</script>
+<style>
+  :root { color-scheme: dark; }
+  body { background: #000; color: #fff; font-weight: 480; }
+  :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+  /* Hero darkening: darkest behind the text, as in the reference */
+  .shade {
+    background:
+      radial-gradient(ellipse 52% 62% at 50% 50%, rgb(0 0 0 / .82), rgb(0 0 0 / .38) 100%),
+      linear-gradient(rgb(0 0 0 / .72), rgb(0 0 0 / 0) 32%, rgb(0 0 0 / 0) 60%, rgb(0 0 0 / .62));
+  }
+  /* Still wall, shown when WebGL is unavailable */
+  .still-wall { position: absolute; inset: -30% -12%; display: grid; grid-template-columns: repeat(10, 1fr); gap: 10px; transform: rotate(11deg) skewX(-8deg); opacity: .6; }
+  .still-wall > * { width: 100%; aspect-ratio: 2 / 3; border-radius: 6px; object-fit: cover; }
+
+  .rank { -webkit-text-stroke: 2px #fff; paint-order: stroke fill; color: #000; }
+  .no-bar { scrollbar-width: none; }
+  .no-bar::-webkit-scrollbar { display: none; }
+
+  .reason { background: linear-gradient(149deg, #192247, #21192d 55%, #210e17); }
+  [data-tilt] { transition: transform .35s cubic-bezier(.2, .7, .2, 1), box-shadow .35s; }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    [data-tilt]:hover {
+      transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px) scale(1.03);
+      box-shadow: 0 18px 40px -14px rgb(229 9 19 / .45);
+    }
+  }
+
+  .answer { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .3s ease, visibility .3s; }
+  .answer > div { overflow: hidden; }
+  [aria-expanded="true"] + .answer, h3:has([aria-expanded="true"]) + .answer { grid-template-rows: 1fr; visibility: visible; }
+  .plus { transition: transform .3s ease; }
+  [aria-expanded="true"] .plus { transform: rotate(45deg); }
+
+  /* Added by script only, so content is never hidden without JavaScript */
+  .reveal { opacity: 0; transform: translateY(24px); }
+  .reveal.seen { opacity: 1; transform: none; transition: opacity .7s ease, transform .7s cubic-bezier(.2, .7, .2, 1); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { transition-duration: .01ms !important; animation: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+
+<!-- Written by scripts/fetch-titles.mjs. Titles without images get artwork drawn in the browser. -->
+<script type="application/json" id="title-data">
+{
+ "source": "tmdb",
+ "updated": "2026-12-29",
+ "titles": [
+  {
+   "title": "Harry Potter",
+   "poster": "/zqhAvZvEQ51ocWegraztkwAEucN.jpg",
+   "backdrop": "/wqN3ZqCQfVYuLFowJ0vBFijcpQH.jpg"
+  },
+  {
+   "title": "Avengers: Doomsday",
+   "poster": "/bh2OuKvq19jBHsloUVCfPSZZw81.jpg",
+   "backdrop": "/tXNt66khUBZcusc22INKCeGRr4l.jpg"
+  },
+  {
+   "title": "Dune: Part Three",
+   "poster": "/d43fvHQsIMa4kpyhKXw0haEJIvI.jpg",
+   "backdrop": "/Ab0xvjvnZIbqKUItfX08jf1qH17.jpg"
+  },
+  {
+   "title": "THE FURTHER MIS-ADVENTURES OF CLIFF BOOTH",
+   "poster": "/thX8Rs7nfgmPHfCgjoFuRovy49l.jpg",
+   "backdrop": "/mvq0BxiAkkoYo1lLJ5rS6rssqll.jpg"
+  },
+  {
+   "title": "The Hunger Games: Sunrise on the Reaping",
+   "poster": "/5ffVOGY3x3Sn3jovzvycJeizpks.jpg",
+   "backdrop": "/aqFZcr2dxSZ2UwWSo1WC6C0rwDf.jpg"
+  },
+  {
+   "title": "Digger",
+   "poster": "/1ATXKrIPJyKNwnJ6lcG088Sa6zi.jpg",
+   "backdrop": "/pZAcSPLxpYN42kCHUD8rpyyotRC.jpg"
+  },
+  {
+   "title": "Spider-Man: Brand New Day",
+   "poster": "/bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg",
+   "backdrop": "/subj7knTn4DeS6KS7qI66EQKe9i.jpg"
+  },
+  {
+   "title": "Ghost Soldier",
+   "poster": "/8Y4oJ5iUs3hgPcDB3SIEmsNYjZk.jpg",
+   "backdrop": "/3yBbNsYEvhpC5IFTOie4muljvsI.jpg"
+  },
+  {
+   "title": "Ebenezer",
+   "poster": "/dW6CyAIlQTsvdJ3bLrCxY2SSchn.jpg",
+   "backdrop": "/274ahmbkJSzdmcWrWSTu9DFv5rp.jpg"
+  },
+  {
+   "title": "The Odyssey",
+   "poster": "/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg",
+   "backdrop": "/iDiTY1wA35YWzTmXLTtqaxtN6tc.jpg"
+  },
+  {
+   "title": "Ray Gunn",
+   "poster": "/rpP29aOKpHy1FhX8OZQdUICEs2j.jpg",
+   "backdrop": "/16Ofd22lSAlOxnKPffIuJiUrBm.jpg"
+  },
+  {
+   "title": "King",
+   "poster": "/mCeqj456ZX9ylpdgOfUAdffF8xM.jpg",
+   "backdrop": "/tInyP783MTHruydmJMSo7mfag1U.jpg"
+  },
+  {
+   "title": "Club Kid",
+   "poster": "/o1qMU0ZB5XDX8IXJFFu3AkhOqjh.jpg",
+   "backdrop": "/m5zcXuV4qR9fBgXjPndLIPOcasF.jpg"
+  },
+  {
+   "title": "Werwulf",
+   "poster": "/imnkSt4PSQpxIuyiRpJCiLk3SZz.jpg",
+   "backdrop": "/1FJ1T657TcQFqavlf4blZayajOr.jpg"
+  },
+  {
+   "title": "Eshref Tek",
+   "poster": "/g7HLi8pEZR43E7wEXrJiAk8QzHx.jpg",
+   "backdrop": "/3P08tbT8Qhclaj5a2nxOyyNGrkU.jpg"
+  },
+  {
+   "title": "Jumanji: Open World",
+   "poster": "/qGFuvcXqQdXS5ZNblDlVTOmK6mq.jpg",
+   "backdrop": "/a8xudyesPoFALJ7l56MY27MJivu.jpg"
+  },
+  {
+   "title": "Mission: Cross 2",
+   "poster": "/hENLQClvW3STH0OFD4ZnnDnHaiy.jpg",
+   "backdrop": "/2L9USMyzeNsSNY3wjyBhrpYZOPS.jpg"
+  },
+  {
+   "title": "Dexter: Resurrection",
+   "poster": "/o2Oyi3boT100bY5kCP4MBiTeetO.jpg",
+   "backdrop": "/vcpj6rRDS93ImHCLPY8bwBuFGjR.jpg"
+  },
+  {
+   "title": "Wildwood",
+   "poster": "/snFM00mpNAfUzUtkdEW0uDEvXA0.jpg",
+   "backdrop": "/cf7cL3raEGYTGa3qT8LOas7QWgN.jpg"
+  },
+  {
+   "title": "The Cat in the Hat",
+   "poster": "/mWN6knIVJ2o7eGwSm7mOgSCwNUc.jpg",
+   "backdrop": "/9QkFzfMS35nj21MMzqmLkfQq55a.jpg"
+  },
+  {
+   "title": "Signal",
+   "poster": "/9icDiP3TCTade5zGO6BizxaIp1o.jpg",
+   "backdrop": "/qjHOXzsHcsuZBgdlcKiJzHXKGmx.jpg"
+  },
+  {
+   "title": "Obsession",
+   "poster": "/bRwnj8WEKBCvmfeUNOukJPwB43K.jpg",
+   "backdrop": "/5lTZyuBTNOfawsfPT8Q0cIg6qAF.jpg"
+  },
+  {
+   "title": "Resident Evil",
+   "poster": "/gAgWJhUSQWCgtKR8170nMkYlBda.jpg",
+   "backdrop": "/3icyRAqgakNcQn6aDVz9libFmBA.jpg"
+  },
+  {
+   "title": "12 12 12",
+   "poster": "/8q6BvFQuKM1Rud4E9NQDaMGy9EL.jpg",
+   "backdrop": "/z4yapsAbr8wV7BnMyhB8CzYOevJ.jpg"
+  }
+ ]
+}
+</script>
+</head>
+
+<body class="font-sans antialiased overflow-x-hidden">
+<a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-white focus:px-4 focus:py-2 focus:text-black">Skip to content</a>
+
+<!-- Hero -->
+<div id="hero" class="relative isolate h-[620px] overflow-hidden sm:h-[720px] lg:h-[941px]">
+  <div class="absolute inset-0 -z-10 bg-[#060608]" aria-hidden="true">
+    <div id="wall-holder" class="absolute inset-0 overflow-hidden"><canvas id="wall" class="pointer-events-none h-full w-full"></canvas></div>
+    <div class="shade absolute inset-0"></div>
+  </div>
+
+  <header class="absolute inset-x-0 top-0 z-10 px-6">
+    <div class="mx-auto flex max-w-[1212px] items-center justify-between pt-5 lg:pt-[22px]">
+      <a href="#" aria-label="Degeneracy home" class="font-logo text-[34px] leading-none text-brand lg:h-[42px] lg:text-[59px] lg:leading-[48px]">DEGENERACY</a>
+      <a href="#" class="flex h-8 items-center rounded bg-brand px-4 text-sm font-semibold transition-colors hover:bg-[#c11119] lg:mr-[3px]">Sign In</a>
+    </div>
+  </header>
+
+  <main id="main" class="px-6 pt-[170px] text-center sm:pt-[220px] lg:pt-[354px]">
+    <h1 class="mx-auto max-w-[340px] text-[32px] font-bold leading-10 sm:max-w-[700px] sm:text-5xl sm:leading-[60px] lg:text-[64px] lg:leading-[80px]">Unlimited movies, TV shows, and more</h1>
+    <p class="mt-4 text-lg font-semibold leading-[30px] lg:mt-5 lg:text-xl lg:leading-[30px]">Starts at Rs 250. Cancel anytime.</p>
+    <form data-signup novalidate class="mx-auto mt-6 max-w-[663px] lg:mt-[30px]"></form>
+  </main>
+
+  <!-- Curve: black below the arc, blue light under its middle, colored line on top -->
+  <div id="curve" class="absolute inset-x-0 bottom-0 h-[22px] sm:h-[32px] lg:h-[43px]" aria-hidden="true">
+    <svg class="h-full w-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="line"><stop offset="0" stop-color="#4a1a35"/><stop offset=".2" stop-color="#8d2560"/><stop offset=".38" stop-color="#c0215a"/><stop offset=".5" stop-color="#e50913"/><stop offset=".62" stop-color="#c0215a"/><stop offset=".8" stop-color="#8d2560"/><stop offset="1" stop-color="#4a1a35"/></linearGradient>
+      </defs>
+      <path d="M0 100Q50 -100 100 100V104H0Z" fill="#000"/>
+      <path d="M0 100Q50 -100 100 100" fill="none" stroke="url(#line)" stroke-width="4" vector-effect="non-scaling-stroke"/>
+    </svg>
+  </div>
+</div>
+
+<div class="relative px-6">
+  <div class="pointer-events-none absolute inset-x-0 -top-[22px] h-[60px] sm:-top-[32px] lg:-top-[41px] lg:h-[100px]" aria-hidden="true"
+       style="background: radial-gradient(ellipse 34% 100% at 50% 0, rgb(26 46 118 / .85), rgb(16 28 76 / .45) 45%, transparent 100%)"></div>
+  <canvas id="glow" class="pointer-events-none absolute left-0 -top-[143px] h-[173px] w-full" aria-hidden="true"></canvas>
+
+  <!-- Trending Now -->
+  <section class="relative mx-auto max-w-[1212px] pt-8 lg:pt-6" aria-labelledby="trending-title">
+    <h2 id="trending-title" class="text-2xl font-bold leading-10 lg:text-[32px]">Trending Now</h2>
+    <div class="relative mt-4 lg:mt-8">
+      <button data-prev type="button" aria-label="Previous titles" class="invisible absolute left-0 top-1/2 z-10 hidden h-[120px] w-6 -translate-y-1/2 items-center justify-center rounded-lg bg-[#1b1b1b] transition-colors hover:bg-[#333] sm:flex">
+        <svg width="9" height="16" viewBox="0 0 9 16" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M8 1 1 8l7 7"/></svg></button>
+      <ol id="row" tabindex="0" aria-labelledby="trending-title" class="no-bar -mx-6 flex gap-[26px] overflow-x-auto pl-10 pr-6 sm:mx-9 sm:gap-11 sm:pl-[29px] sm:pr-0"></ol>
+      <button data-next type="button" aria-label="More titles" class="absolute right-0 top-1/2 z-10 hidden h-[120px] w-6 -translate-y-1/2 items-center justify-center rounded-lg bg-[#1b1b1b] transition-colors hover:bg-[#333] sm:flex">
+        <svg width="9" height="16" viewBox="0 0 9 16" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="m1 1 7 7-7 7"/></svg></button>
+    </div>
+  </section>
+
+  <!-- More Reasons to Join -->
+  <section class="mx-auto max-w-[1212px] pt-14 lg:pt-[75px]" aria-labelledby="reasons-title">
+    <h2 id="reasons-title" class="text-2xl font-bold leading-10 lg:text-[32px]">More Reasons to Join</h2>
+    <ul class="mt-4 grid gap-4 lg:mt-[14px] sm:grid-cols-2 lg:grid-cols-4">
+      <li data-tilt data-reveal class="reason flex flex-col rounded-2xl p-6 pt-8 lg:h-[323px] lg:pt-[33px]">
+        <h3 class="text-2xl font-semibold leading-[30px]">Enjoy on your TV</h3>
+        <p class="mt-4 leading-5 tracking-[-.01em] text-white/70 lg:mt-[23px]">Watch on Smart TVs, Playstation, Xbox, Chromecast, Apple TV, Blu-ray players, and more.</p>
+        <svg class="-mb-1 -mr-2 ml-auto mt-auto h-[72px] w-[72px] shrink-0" viewBox="0 0 72 72" aria-hidden="true">
+          <defs><radialGradient id="tv" cx=".55" cy=".4" r=".75"><stop stop-color="#c13bd6"/><stop offset=".45" stop-color="#5d1466"/><stop offset="1" stop-color="#1c0820"/></radialGradient><linearGradient id="stand"><stop stop-color="#7a1735"/><stop offset=".5" stop-color="#e2405a"/><stop offset="1" stop-color="#7a1735"/></linearGradient></defs>
+          <rect x="7" y="13" width="58" height="42" rx="1.5" fill="url(#tv)" stroke="#5b2450"/><path d="M7 52h58v3H7z" fill="#a02a5b"/><path d="M31 55h10v4H31zM19 62q17-6 34 0z" fill="url(#stand)"/>
+        </svg>
+      </li>
+      <li data-tilt data-reveal class="reason flex flex-col rounded-2xl p-6 pt-8 lg:h-[323px] lg:pt-[33px]">
+        <h3 class="text-2xl font-semibold leading-[30px]">Download your shows to watch offline</h3>
+        <p class="mt-4 leading-5 tracking-[-.01em] text-white/70 lg:mt-[23px]">Save your favorites easily and always have something to watch.</p>
+        <svg class="-mb-1 -mr-2 ml-auto mt-auto h-[72px] w-[72px] shrink-0" viewBox="0 0 72 72" aria-hidden="true">
+          <defs><linearGradient id="dl" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#ffa3a8"/><stop offset=".55" stop-color="#f18ad0"/><stop offset="1" stop-color="#b653d8"/></linearGradient><radialGradient id="dlg"><stop offset=".78" stop-color="#8a2be0" stop-opacity=".75"/><stop offset="1" stop-color="#8a2be0" stop-opacity="0"/></radialGradient></defs>
+          <circle cx="36" cy="36" r="35" fill="url(#dlg)"/><circle cx="36" cy="36" r="28" fill="url(#dl)"/><path d="M36 22v27M25 39l11 11 11-11" fill="none" stroke="#5a1040" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </li>
+      <li data-tilt data-reveal class="reason flex flex-col rounded-2xl p-6 pt-8 lg:h-[323px] lg:pt-[33px]">
+        <h3 class="text-2xl font-semibold leading-[30px]">Watch everywhere</h3>
+        <p class="mt-4 leading-5 tracking-[-.01em] text-white/70 lg:mt-[23px]">Stream unlimited movies and TV shows on your phone, tablet, laptop, and TV.</p>
+        <svg class="-mb-1 -mr-2 ml-auto mt-auto h-[72px] w-[72px] shrink-0" viewBox="0 0 72 72" aria-hidden="true">
+          <defs><linearGradient id="scope" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#5a1373"/><stop offset=".45" stop-color="#e01b2f"/><stop offset="1" stop-color="#ff5a4d"/></linearGradient><linearGradient id="lens" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffd0d8"/><stop offset="1" stop-color="#8d2bb0"/></linearGradient></defs>
+          <path d="M11 55 42 13l21 19-41 32q-9 2-11-9z" fill="url(#scope)"/><path d="m23 39 15 16M33 26l17 17" stroke="#7d1130" stroke-width="2.5"/>
+          <ellipse cx="52.500" cy="22.500" rx="14.500" ry="10.500" transform="rotate(43 52.500 22.500)" fill="#ffb3b0"/><ellipse cx="53.500" cy="21.500" rx="10.500" ry="7" transform="rotate(43 53.500 21.500)" fill="url(#lens)"/>
+          <g fill="#e0243a"><path id="star" d="m12 24 1.500 3.200 3.500.4-2.600 2.300.7 3.400-3.100-1.700-3.100 1.700.7-3.400L7 27.600l3.500-.4z"/><use href="#star" x="9" y="-15"/><use href="#star" x="48" y="33"/></g>
+        </svg>
+      </li>
+      <li data-tilt data-reveal class="reason flex flex-col rounded-2xl p-6 pt-8 lg:h-[323px] lg:pt-[33px]">
+        <h3 class="text-2xl font-semibold leading-[30px]">Create profiles for kids</h3>
+        <p class="mt-4 leading-5 tracking-[-.01em] text-white/70 lg:mt-[23px]">Send kids on adventures with their favorite characters in a space made just for them — free with your membership.</p>
+        <svg class="-mb-1 -mr-2 ml-auto mt-auto h-[72px] w-[72px] shrink-0" viewBox="0 0 72 72" aria-hidden="true">
+          <defs><linearGradient id="k1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffb0b8"/><stop offset="1" stop-color="#ec86b4"/></linearGradient><linearGradient id="k2" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#8d1a86"/><stop offset=".6" stop-color="#e3122a"/></linearGradient></defs>
+          <rect x="8" y="10" width="36" height="36" rx="4" fill="url(#k1)"/><g fill="#5a1040"><circle cx="17" cy="24" r="2"/><circle cx="33" cy="22" r="2"/></g><path d="M19 33q5 3 10 0" stroke="#5a1040" stroke-width="2.500" fill="none" stroke-linecap="round"/>
+          <rect x="27" y="29" width="35" height="35" rx="4" fill="url(#k2)"/><g fill="#fff"><circle cx="36" cy="42" r="2"/><circle cx="54" cy="42" r="2"/></g><path d="M36 50q9 6 18 0" stroke="#fff" stroke-width="2.500" fill="none" stroke-linecap="round"/>
+        </svg>
+      </li>
+    </ul>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="mx-auto max-w-[1212px] pt-14 lg:pt-[66px]" aria-labelledby="faq-title">
+    <h2 id="faq-title" class="text-2xl font-bold leading-10 lg:text-[32px]">Frequently Asked Questions</h2>
+    <div id="faq-list" class="mt-4 space-y-2 lg:mt-[15px]"></div>
+  </section>
+
+  <form data-signup="wide" novalidate class="mx-auto max-w-[783px] pt-14 text-center lg:pt-[73px]"></form>
+
+  <!-- Footer -->
+  <footer class="mx-auto max-w-[1212px] pb-16 pt-16 text-sm leading-5 text-white/70 lg:pb-[95px] lg:pl-[3px] lg:pt-[85px]">
+    <a href="#" class="text-base leading-6 underline hover:text-white">Questions? Contact us.</a>
+    <ul class="mt-8 grid grid-cols-2 gap-x-4 gap-y-[13px] sm:grid-cols-4 sm:gap-x-0 lg:mt-[41px] lg:-mr-[7px] [&_a:hover]:text-white [&_a]:underline">
+      <li><a href="#faq">FAQ</a></li><li><a href="#">Help Center</a></li><li><a href="#">Account</a></li><li><a href="#">Media Center</a></li>
+      <li><a href="#">Investor Relations</a></li><li><a href="#">Jobs</a></li><li><a href="#">Ways to Watch</a></li><li><a href="#">Terms of Use</a></li>
+      <li><a href="#">Privacy</a></li><li><a href="#">Cookie Preferences</a></li><li><a href="#">Corporate Information</a></li><li><a href="#">Contact Us</a></li>
+      <li><a href="#">Speed Test</a></li><li><a href="#">Legal Notices</a></li><li><a href="#">Only on Degeneracy</a></li>
+    </ul>
+    <div class="relative mt-10 inline-block text-white lg:mt-[57px]">
+      <svg class="pointer-events-none absolute left-3 top-2 h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.500" aria-hidden="true"><path d="M1 3.500h8M5 1.500v2M2.500 10.500C5.500 9 7 6.500 7.300 3.500M2.700 6C3.500 8 5 9.200 6.500 10M8 14.500l3-8 3 8M9 12h4"/></svg>
+      <select aria-label="Language" class="h-[33px] w-[123px] appearance-none rounded border border-white/40 bg-[#0f0f0f] pl-8 text-base font-medium leading-none"><option>English</option></select>
+      <svg class="pointer-events-none absolute right-4 top-[14px]" width="9" height="5" viewBox="0 0 9 5" fill="currentColor" aria-hidden="true"><path d="M0 0h9L4.500 5z"/></svg>
+    </div>
+    <p class="mt-8 lg:-ml-[3px] lg:mt-[38px]">Degeneracy Pakistan</p>
+    <p class="mt-6 text-[13px] text-white/50 lg:-ml-[3px] lg:mt-[35px]">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+  </footer>
+</div>
+
+<script type="module">
+const $ = (s, root = document) => root.querySelector(s);
+const $$ = (s, root = document) => [...root.querySelectorAll(s)];
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const { titles } = JSON.parse($('#title-data').textContent);
+const tmdb = (path, size) => `https://image.tmdb.org/t/p/${size}${path}`;
+
+/* ---------- Drawn poster art: the fallback for every title ---------- */
+const palettes = [['#1b1035', '#7b2ff7', '#ff7a59'], ['#04263a', '#0e7c86', '#ffd08a'], ['#2a0a12', '#b3123a', '#ffb199'],
+  ['#0b1d3a', '#2b6cb0', '#f6e7c1'], ['#1d2b1a', '#4f8a4b', '#f3d36b'], ['#2b1a0a', '#c4701f', '#ffe2a8']];
+function drawPoster(index, w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  let seed = index * 9301 + 49297;
+  const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const [dark, mid, light] = palettes[index % palettes.length];
+  const sky = g.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, dark); sky.addColorStop(.62, mid); sky.addColorStop(1, dark);
+  g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  const cx = w * (.3 + rnd() * .4), cy = h * .36, r = Math.min(w, h) * .24;
+  const kind = index % 4;
+  if (kind === 1) { // light beams
+    g.globalAlpha = .16; g.fillStyle = light;
+    for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + rnd() * .3; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, h * 1.2, a, a + .28); g.fill(); }
+    g.globalAlpha = 1;
+  }
+  g.fillStyle = light; g.shadowColor = light; g.shadowBlur = r;
+  g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.shadowBlur = 0;
+  if (kind === 2) { // eclipse and orbits
+    g.fillStyle = dark; g.beginPath(); g.arc(cx + r * .28, cy - r * .12, r * .92, 0, 7); g.fill();
+    g.strokeStyle = light; g.lineWidth = w / 220;
+    for (let i = 1; i < 4; i++) { g.globalAlpha = .6 / i; g.beginPath(); g.ellipse(cx, cy, r * (1.2 + i * .4), r * (.35 + i * .14), -.4, 0, 7); g.stroke(); }
+    g.globalAlpha = 1;
+  }
+  g.fillStyle = dark;
+  if (kind === 3) { // skyline
+    for (let x = 0; x < w;) { const bw = w * (.05 + rnd() * .09), bh = h * (.22 + rnd() * .28); g.fillRect(x, h - bh, bw + 1, bh); x += bw; }
+  } else { // ridges
+    for (let k = 0; k < 3; k++) {
+      g.globalAlpha = .45 + k * .27; g.beginPath(); g.moveTo(0, h);
+      const base = h * (.55 + k * .12), p = rnd() * 6;
+      for (let x = 0; x <= w; x += w / 40) g.lineTo(x, base + Math.sin(x / w * 7 + p) * h * .04 + Math.sin(x / w * 19 + p * 2) * h * .018);
+      g.lineTo(w, h); g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+  const words = titles[index].title.toUpperCase().split(' ');
+  const lines = words.reduce((a, word) => { const last = a.at(-1); if (last && (last + word).length < (w > h ? 14 : 9)) a[a.length - 1] = `${last} ${word}`; else a.push(word); return a; }, []);
+  g.textAlign = 'center'; g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = h / 40;
+  g.font = '100px "Bebas Neue", Impact, sans-serif';
+  const size = Math.min(h * .17, 100 * w * .84 / Math.max(...lines.map((l) => g.measureText(l).width)));
+  g.font = `${size}px "Bebas Neue", Impact, sans-serif`;
+  lines.forEach((l, i) => g.fillText(l, w / 2, h * .93 - (lines.length - 1 - i) * size * .92));
+  return c;
+}
+
+/* ---------- Email forms ---------- */
+$$('[data-signup]').forEach((form, i) => {
+  form.innerHTML = `
+    <p class="text-base leading-6">Ready to watch? Enter your email to create or restart your membership.</p>
+    <div class="mt-4 flex flex-col items-center gap-4 sm:flex-row sm:items-stretch sm:gap-2 lg:mt-[15px]">
+      <div class="relative h-14 w-full min-w-0 text-left sm:flex-1">
+        <input id="email-${i}" type="email" name="email" autocomplete="email" placeholder=" " aria-describedby="note-${i}"
+          class="peer h-14 w-full rounded border border-white/40 bg-[#0f0f0f]/70 px-4 pt-4 text-base text-white focus-visible:outline-offset-2 aria-[invalid=true]:border-[#eb3942]">
+        <label for="email-${i}" class="pointer-events-none absolute left-4 top-1.5 text-xs text-white/70 transition-all peer-placeholder-shown:top-4 peer-placeholder-shown:text-base peer-focus:top-1.5 peer-focus:text-xs">Email address</label>
+        <p id="note-${i}" role="status" class="absolute left-0 top-full pt-1 text-[13px] leading-5"></p>
+      </div>
+      <button class="mt-2 flex h-12 shrink-0 items-center justify-center gap-[21px] rounded bg-brand px-6 text-lg font-semibold transition-colors hover:bg-[#c11119] sm:mt-0 sm:h-14 lg:w-[213px] lg:px-0 lg:text-2xl">Get Started
+        <svg width="10" height="18" viewBox="0 0 10 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m1 1 8 8-8 8"/></svg></button>
+    </div>`;
+  const input = $('input', form), note = $('[role=status]', form);
+  const say = (text, bad) => {
+    note.textContent = text;
+    note.style.color = bad ? '#ff6b72' : '#5bd68a';
+    input.setAttribute('aria-invalid', bad);
+  };
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!input.value.trim()) say('Email is required.', true);
+    else if (!input.validity.valid) say('Please enter a valid email address.', true);
+    else say('Looks good. Sign-up isn’t open yet, so nothing was sent.', false);
+    if (input.getAttribute('aria-invalid') === 'true') input.focus();
+  });
+  input.addEventListener('input', () => { note.textContent = ''; input.removeAttribute('aria-invalid'); });
+});
+
+/* ---------- FAQ ---------- */
+const faqs = [
+  ['What is Degeneracy?', 'Degeneracy is a streaming homepage project: a place to browse trending movies and TV shows, with an animated 3D look.'],
+  ['How much does Degeneracy cost?', 'Plans start at Rs 250. There are no contracts and no extra costs.'],
+  ['Where can I watch?', 'Watch on your phone, tablet, laptop, or TV, wherever you are.'],
+  ['How do I cancel?', 'You can cancel online at any time. There are no cancellation fees.'],
+  ['What can I watch on Degeneracy?', 'Movies, TV shows, documentaries, and more. The Trending Now row shows what people are watching this week.'],
+  ['Is Degeneracy good for kids?', 'Yes. Kids get their own profiles, with a space made just for them.'],
+];
+$('#faq-list').innerHTML = faqs.map(([q, a], i) => `
+  <div data-reveal>
+    <h3><button type="button" aria-expanded="false" aria-controls="answer-${i}" class="flex w-full items-center justify-between gap-4 bg-row px-6 py-5 text-left text-lg font-[450] leading-7 lg:leading-9 transition-colors hover:bg-[#414141] focus-visible:-outline-offset-2 lg:h-[84px] lg:text-2xl">
+      ${q}<svg class="plus shrink-0" width="36" height="36" viewBox="0 0 36 36" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M18 3v30M3 18h30"/></svg></button></h3>
+    <div id="answer-${i}" class="answer"><div><p class="mt-px bg-row p-6 text-lg leading-7 lg:text-2xl lg:leading-9">${a}</p></div></div>
+  </div>`).join('');
+$('#faq-list').addEventListener('click', (e) => {
+  const button = e.target.closest('button');
+  if (!button) return;
+  const open = button.getAttribute('aria-expanded') === 'true';
+  $$('button', e.currentTarget).forEach((b) => b.setAttribute('aria-expanded', b === button && !open));
+});
+
+/* ---------- Trending row ---------- */
+await Promise.race([document.fonts.load('40px "Bebas Neue"').catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
+const row = $('#row');
+titles.slice(0, 10).forEach((t, i) => {
+  const li = document.createElement('li');
+  li.className = 'relative w-[140px] shrink-0 sm:w-[214px]';
+  li.innerHTML = `<div data-tilt class="relative aspect-[214/300] overflow-hidden rounded-lg bg-[#1b1b1b]"></div>
+    <span class="rank pointer-events-none absolute bottom-3 left-[-14px] text-[84px] font-bold leading-[.72] sm:bottom-[25px] sm:left-[-22px] sm:text-[128px]" aria-hidden="true">${i + 1}</span>`;
+  const art = drawPoster(i, 428, 600);
+  art.className = 'absolute inset-0 h-full w-full object-cover';
+  art.setAttribute('role', 'img');
+  art.setAttribute('aria-label', t.title);
+  li.firstChild.append(art);
+  if (t.poster) {
+    const img = new Image();
+    img.className = art.className;
+    img.alt = t.title;
+    img.onload = () => art.replaceWith(img);
+    img.src = tmdb(t.poster, 'w500');
+  }
+  row.append(li);
+});
+const prev = $('[data-prev]'), next = $('[data-next]');
+const updateArrows = () => {
+  prev.classList.toggle('invisible', row.scrollLeft < 4);
+  next.classList.toggle('invisible', row.scrollLeft > row.scrollWidth - row.clientWidth - 4);
+};
+const move = (dir) => {
+  const step = row.children[1].offsetLeft - row.children[0].offsetLeft;
+  const count = Math.max(1, Math.min(5, Math.ceil(row.clientWidth / step - .1)));
+  row.scrollTo({ left: Math.round(row.scrollLeft / step + dir * count) * step, behavior: still ? 'auto' : 'smooth' });
+};
+prev.onclick = () => move(-1);
+next.onclick = () => move(1);
+row.addEventListener('scroll', updateArrows, { passive: true });
+// Also covers the moment when the Tailwind CDN applies its styles, after this script has run.
+const sizes = new ResizeObserver(updateArrows);
+sizes.observe(row);
+sizes.observe(row.lastElementChild);
+
+/* ---------- Hover tilt and scroll reveals ---------- */
+if (!still) {
+  $$('[data-tilt]').forEach((el) => el.addEventListener('pointermove', (e) => {
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--ry', `${((e.clientX - r.left) / r.width - .5) * 14}deg`);
+    el.style.setProperty('--rx', `${(.5 - (e.clientY - r.top) / r.height) * 14}deg`);
+  }));
+  const seen = new IntersectionObserver((entries) => entries.forEach(({ isIntersecting, target }) => {
+    if (!isIntersecting) return;
+    seen.unobserve(target);
+    target.classList.add('seen');
+    // Remove both classes afterwards so that the hover tilt can use transform.
+    setTimeout(() => target.classList.remove('reveal', 'seen'), 800);
+  }), { threshold: .1 });
+  $$('[data-reveal]').forEach((el) => { el.classList.add('reveal'); seen.observe(el); });
+}
+
+/* ---------- Three.js: poster wall and curve glow ---------- */
+function stillWall() {
+  const wall = document.createElement('div');
+  wall.className = 'still-wall';
+  for (let i = 0; i < 50; i++) {
+    const k = (i * 7) % titles.length;
+    const art = drawPoster(k, 200, 300);
+    wall.append(art);
+    if (titles[k].poster) {
+      const img = new Image();
+      img.alt = '';
+      img.onload = () => art.replaceWith(img);
+      img.src = tmdb(titles[k].poster, 'w342');
+    }
+  }
+  $('#wall-holder').replaceChildren(wall);
+}
+
+async function start3D() {
+  const T = await import('three');
+  const hero = $('#hero'), wallCanvas = $('#wall'), glowCanvas = $('#glow');
+  const wall = new T.WebGLRenderer({ canvas: wallCanvas, antialias: true, powerPreference: 'low-power' });
+  wall.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+
+  const scene = new T.Scene();
+  const camera = new T.PerspectiveCamera(32, 1, .1, 60);
+  const board = new T.Group();
+  scene.add(board);
+
+  // One rounded rectangle per tile shape, with UVs from 0 to 1.
+  const tile = (w) => {
+    const r = .035, x = w / 2, y = .5, s = new T.Shape();
+    s.moveTo(-x + r, -y).lineTo(x - r, -y).quadraticCurveTo(x, -y, x, -y + r).lineTo(x, y - r).quadraticCurveTo(x, y, x - r, y)
+      .lineTo(-x + r, y).quadraticCurveTo(-x, y, -x, y - r).lineTo(-x, -y + r).quadraticCurveTo(-x, -y, -x + r, -y);
+    const geo = new T.ShapeGeometry(s, 5), pos = geo.attributes.position, uv = geo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / w + .5, pos.getY(i) + .5);
+    return geo;
+  };
+  const shapes = {
+    poster: { w: 2 / 3, geo: tile(2 / 3), px: [256, 384], size: 'w342' },
+    backdrop: { w: 16 / 9, geo: tile(16 / 9), px: [512, 288], size: 'w780' },
+  };
+
+  let dirty = true;
+  const loader = new T.TextureLoader().setCrossOrigin('anonymous');
+  const materials = new Map();
+  const materialFor = (index, kind) => {
+    const key = `${kind}${index}`;
+    if (materials.has(key)) return materials.get(key);
+    const prepare = (tex) => { tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4; return tex; };
+    const drawn = prepare(new T.CanvasTexture(drawPoster(index, ...shapes[kind].px)));
+    const material = new T.MeshBasicMaterial({ map: drawn, color: 0x969696 });
+    const path = titles[index][kind];
+    if (path) loader.load(tmdb(path, shapes[kind].size), (tex) => { material.map = prepare(tex); drawn.dispose(); dirty = true; }, undefined, () => {});
+    materials.set(key, material);
+    return material;
+  };
+
+  const GAP = .07, ROWS = 8, rows = [];
+  let n = 0;
+  for (let y = 0; y < ROWS; y++) {
+    const group = new T.Group(), tiles = [];
+    group.position.y = (ROWS / 2 - y - .5) * (1 + GAP);
+    let x = 0;
+    for (let i = 0; x < 15; i++, n++) {
+      const kind = (i + y * 2) % 3 === 0 ? 'backdrop' : 'poster';
+      const { w, geo } = shapes[kind];
+      const mesh = new T.Mesh(geo, materialFor((n * 5 + y) % titles.length, kind));
+      tiles.push({ mesh, x: x + w / 2 });
+      x += w + GAP;
+      group.add(mesh);
+    }
+    rows.push({ tiles, width: x, speed: (y % 2 ? 1 : -1) * (.05 + (y % 3) * .012), offset: y * 1.37 });
+    board.add(group);
+  }
+
+  // Glow: light that travels along the curve, plus sparks rising from it.
+  const glow = new T.WebGLRenderer({ canvas: glowCanvas, alpha: true, powerPreference: 'low-power' });
+  glow.setPixelRatio(1);
+  const STRIP = 173, BELOW = 30; // canvas height, and how much of it hangs below the hero
+  const glowScene = new T.Scene(), glowCamera = new T.Camera();
+  const shared = { time: { value: 0 }, size: { value: new T.Vector2(1, STRIP) }, drop: { value: 43 } };
+  const additive = { transparent: true, depthTest: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, uniforms: shared };
+  const curveY = `uniform float time; uniform vec2 size; uniform float drop;
+    float curveY(float u) { float k = 2. * u - 1.; return ${BELOW}. + drop * (1. - k * k); }`;
+  glowScene.add(new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
+    ...additive,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: `varying vec2 vUv; ${curveY}
+      float pulse(float u, float at, float w) { float d = (u - at) / w; return exp(-d * d); }
+      void main() {
+        float d = abs(vUv.y * size.y - curveY(vUv.x));
+        float travel = pulse(vUv.x, fract(time * .055) * 1.6 - .3, .09) + pulse(vUv.x, 1.3 - fract(time * .041 + .5) * 1.6, .07);
+        float middle = pulse(vUv.x, .5, .24) * (.55 + .2 * sin(time * .9));
+        float light = exp(-d / 2.2) * travel * .9 + exp(-d / 13.) * (travel * .34 + middle * .3);
+        vec3 color = mix(vec3(.85, .12, .5), vec3(1., .12, .14), pulse(vUv.x, .5, .2));
+        gl_FragColor = vec4(color * light, light * .5);
+      }`,
+  })));
+  const SPARKS = 70, seeds = new Float32Array(SPARKS * 3);
+  for (let i = 0; i < seeds.length; i++) seeds[i] = Math.random();
+  const sparks = new T.BufferGeometry();
+  sparks.setAttribute('position', new T.BufferAttribute(seeds, 3));
+  const sparkPoints = new T.Points(sparks, new T.ShaderMaterial({
+    ...additive,
+    vertexShader: `varying float fade; ${curveY}
+      void main() {
+        float life = fract(position.y + time * (.05 + position.z * .06));
+        float u = position.x + sin(time * .3 + position.z * 20.) * .006;
+        float y = curveY(u) + life * (40. + position.z * 55.);
+        fade = sin(life * 3.1416) * (.35 + position.z * .5) * (1. - abs(2. * u - 1.) * .6);
+        gl_Position = vec4(u * 2. - 1., y / size.y * 2. - 1., 0., 1.);
+        gl_PointSize = 2. + position.z * 3.;
+      }`,
+    fragmentShader: `varying float fade;
+      void main() { float a = smoothstep(.5, 0., length(gl_PointCoord - .5)) * fade; gl_FragColor = vec4(vec3(1., .35, .4) * a, a * .5); }`,
+  }));
+  sparkPoints.frustumCulled = false;
+  glowScene.add(sparkPoints);
+
+  const resize = () => {
+    const w = hero.clientWidth, h = hero.clientHeight;
+    wall.setSize(w, h, false);
+    camera.aspect = w / h;
+    // Keep a tile row near 225px tall on desktop and 150px on phones.
+    const rowPx = w >= 1024 ? 225 : 150;
+    camera.position.z = h / rowPx / (2 * Math.tan(camera.fov * Math.PI / 360));
+    camera.updateProjectionMatrix();
+    glow.setSize(w, STRIP, false);
+    shared.size.value.set(w, STRIP);
+    shared.drop.value = $('#curve').clientHeight;
+    dirty = true;
+  };
+  new ResizeObserver(resize).observe(hero);
+  resize();
+
+  const pointer = { x: 0, y: 0 }, eased = { x: 0, y: 0 };
+  if (!still && matchMedia('(hover: hover)').matches) addEventListener('pointermove', (e) => {
+    pointer.x = e.clientX / innerWidth - .5;
+    pointer.y = e.clientY / innerHeight - .5;
+  }, { passive: true });
+
+  let time = 0, last = 0;
+  const draw = (now) => {
+    const dt = Math.min((now - last) / 1000, .1);
+    last = now;
+    if (still) { if (!dirty) return; } else time += dt;
+    dirty = false;
+    const follow = 1 - Math.exp(-dt * 3);
+    eased.x += (pointer.x - eased.x) * follow;
+    eased.y += (pointer.y - eased.y) * follow;
+    board.rotation.set(-.4 + eased.y * .07, .24 + eased.x * .09, -.08);
+    for (const r of rows) for (const t of r.tiles) {
+      const x = t.x + r.offset + time * r.speed;
+      t.mesh.position.x = ((x % r.width) + r.width) % r.width - r.width / 2;
+    }
+    wall.render(scene, camera);
+    shared.time.value = time + 6;
+    glow.render(glowScene, glowCamera);
+  };
+
+  let onScreen = true;
+  const run = () => {
+    const go = onScreen && !document.hidden;
+    last = performance.now();
+    wall.setAnimationLoop(go ? draw : null);
+  };
+  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; run(); }).observe(hero);
+  document.addEventListener('visibilitychange', run);
+  run();
+}
+
+const gl = document.createElement('canvas').getContext('webgl2');
+if (gl) {
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  start3D().catch((e) => { console.warn('3D view unavailable, showing the still wall.', e); stillWall(); });
+} else stillWall();
+</script>
+</body>
+</html>
