@@ -38,6 +38,28 @@
   .still-wall > * { width: 100%; aspect-ratio: 2 / 3; border-radius: 6px; object-fit: cover; }
 
   .rank { -webkit-text-stroke: 2px #fff; paint-order: stroke fill; color: #000; }
+  /* Trending row: --w is the poster width, --g the space on each side of it, --peek the gap kept
+     before the first poster after a move, --strip the area behind each arrow */
+  #trending { --w: 112px; --g: 10px; --peek: 37px; --strip: 36px; }
+  @media (min-width: 960px) { #trending { --w: 140px; --g: 22px; --peek: 44px; } }
+  @media (min-width: 1280px) { #trending { --w: 180px; } }
+  @media (min-width: 1920px) { #trending { --w: 214px; } }
+  #row { scroll-snap-type: x mandatory; scroll-padding-left: var(--peek); overscroll-behavior-x: contain; }
+  #row > li { position: relative; flex: none; width: calc(var(--w) + 2 * var(--g)); padding: 9px var(--g); scroll-snap-align: start; }
+  #row button { display: block; width: 100%; }
+  #row .rank { position: absolute; left: 0; bottom: calc(9px + var(--w) * .117); font-size: calc(var(--w) * .598); }
+  .strip { position: absolute; top: 0; bottom: 0; z-index: 10; width: var(--strip); display: flex; align-items: center; background: #000; }
+
+  /* Movie details box */
+  #details { width: min(669px, 100%); max-width: none; max-height: calc(100dvh - 32px); margin: auto; padding: 0; overflow-y: auto; overscroll-behavior: contain;
+    color: #fff; background: #161616; border: 1px solid rgb(128 128 128 / .4); border-radius: 8px; box-shadow: 0 4px 8px rgb(0 0 0 / .8); }
+  #details[open] { animation: box-in .35s cubic-bezier(.2, .7, .2, 1); }
+  #details::backdrop { background: rgb(0 0 0 / .7); animation: fade-in .25s; }
+  #details.closing, #details.closing::backdrop { opacity: 0; transition: opacity .15s; }
+  #details .fade { background: linear-gradient(40deg, #161616 24%, transparent 57%), linear-gradient(0deg, #161616 5%, transparent 69%); }
+  @keyframes box-in { from { opacity: 0; transform: scale(.88); } }
+  @keyframes fade-in { from { opacity: 0; } }
+
   .no-bar { scrollbar-width: none; }
   .no-bar::-webkit-scrollbar { display: none; }
 
@@ -74,52 +96,142 @@
   {
    "title": "Harry Potter",
    "poster": "/zqhAvZvEQ51ocWegraztkwAEucN.jpg",
-   "backdrop": "/wqN3ZqCQfVYuLFowJ0vBFijcpQH.jpg"
+   "backdrop": "/wqN3ZqCQfVYuLFowJ0vBFijcpQH.jpg",
+   "kind": "Show",
+   "year": "2026",
+   "rating": "TV-PG",
+   "genres": [
+    "Sci-Fi & Fantasy",
+    "Action & Adventure"
+   ],
+   "overview": "There is nothing special about Harry Potter - at least that's what his Aunt Petunia always says. On his 11th birthday, a letter of admittance to Hogwarts School of Witchcraft and Wizardry opens up a hidden world for Harry: one of fun, friendship and magic. But with this new adventure comes great risk as Harry is forced to face a dangerous enemy from his past.",
+   "logo": "/yt48YkQPnutGCyCXSXkHnpRjPFM.png"
   },
   {
    "title": "Avengers: Doomsday",
    "poster": "/bh2OuKvq19jBHsloUVCfPSZZw81.jpg",
-   "backdrop": "/tXNt66khUBZcusc22INKCeGRr4l.jpg"
+   "backdrop": "/tXNt66khUBZcusc22INKCeGRr4l.jpg",
+   "kind": "Movie",
+   "year": "2026",
+   "rating": "PG-13",
+   "genres": [
+    "Science Fiction",
+    "Action"
+   ],
+   "overview": "Beloved heroes from three distinct universes are set on a deadly collision course and face an existential threat unlike anything they've ever encountered.",
+   "logo": "/ggTGX5lMwzoSbm2WmlAFBK0EQdO.png"
   },
   {
    "title": "Dune: Part Three",
    "poster": "/d43fvHQsIMa4kpyhKXw0haEJIvI.jpg",
-   "backdrop": "/Ab0xvjvnZIbqKUItfX08jf1qH17.jpg"
+   "backdrop": "/Ab0xvjvnZIbqKUItfX08jf1qH17.jpg",
+   "kind": "Movie",
+   "year": "2026",
+   "rating": "PG-13",
+   "genres": [
+    "Science Fiction",
+    "Drama"
+   ],
+   "overview": "Nearly two decades after he seized control of the Imperium, Paul Atreides is now a ruthless Emperor, and must face the consequences of his reign as old allies return, terrifying new threats emerge, and betrayal lurks in every shadow. Haunted by visions of Imperial collapse and the reappearance of his long-lost love, Paul is drawn into a sweeping conspiracy, with Chani at the heart of its unfolding mystery. As enemies close in, Paul must confront the true cost of power and the fate of those he loves the most.",
+   "logo": "/6G6GVMeSG9vZWAMHW5c3hdZi5Z4.png"
   },
   {
    "title": "THE FURTHER MIS-ADVENTURES OF CLIFF BOOTH",
    "poster": "/thX8Rs7nfgmPHfCgjoFuRovy49l.jpg",
-   "backdrop": "/mvq0BxiAkkoYo1lLJ5rS6rssqll.jpg"
+   "backdrop": "/mvq0BxiAkkoYo1lLJ5rS6rssqll.jpg",
+   "kind": "Movie",
+   "year": "2026",
+   "rating": "R",
+   "genres": [
+    "Comedy",
+    "Crime"
+   ],
+   "overview": "Eight years after the events of Once Upon a Time in... Hollywood, Cliff Booth returns to a changing Los Angeles. Now working as a fixer in the shadows of the Hollywood studio system, Cliff finds himself entangled in a dangerous web of secrets, crimes and betrayals that will test everything he knows about loyalty and survival.",
+   "logo": "/kzuF8jo49x9a1dqQYPOqvfC9t1x.png"
   },
   {
    "title": "The Hunger Games: Sunrise on the Reaping",
    "poster": "/5ffVOGY3x3Sn3jovzvycJeizpks.jpg",
-   "backdrop": "/aqFZcr2dxSZ2UwWSo1WC6C0rwDf.jpg"
+   "backdrop": "/aqFZcr2dxSZ2UwWSo1WC6C0rwDf.jpg",
+   "kind": "Movie",
+   "year": "2026",
+   "rating": "PG-13",
+   "genres": [
+    "Science Fiction",
+    "Action"
+   ],
+   "overview": "24 years before The Hunger Games, Haymitch Abernathy enters the 50th Hunger Games, also known as the Second Quarter Quell, setting in motion a rebellion that will change Panem forever.",
+   "logo": "/saubzsVS7BhgYx67CasOAl4r83t.png"
   },
   {
    "title": "Digger",
    "poster": "/1ATXKrIPJyKNwnJ6lcG088Sa6zi.jpg",
-   "backdrop": "/pZAcSPLxpYN42kCHUD8rpyyotRC.jpg"
+   "backdrop": "/pZAcSPLxpYN42kCHUD8rpyyotRC.jpg",
+   "kind": "Movie",
+   "year": "2026",
+   "rating": "R",
+   "genres": [
+    "Comedy",
+    "Drama"
+   ],
+   "overview": "The most powerful man in the world embarks on a frantic mission to prove he is humanity's savior before the disaster he's unleashed destroys everything.",
+   "logo": "/yihRNwM4YjIaDHGd3K9pHCfJweo.png"
   },
   {
    "title": "Spider-Man: Brand New Day",
    "poster": "/bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg",
-   "backdrop": "/subj7knTn4DeS6KS7qI66EQKe9i.jpg"
+   "backdrop": "/subj7knTn4DeS6KS7qI66EQKe9i.jpg",
+   "kind": "Movie",
+   "year": "2026",
+   "rating": "PG-13",
+   "genres": [
+    "Science Fiction",
+    "Action"
+   ],
+   "overview": "Fighting crime full-time as Spider-Man in a world that doesn't remember him—and the pressure of seeing his old friends move on without him—sparks a change in Peter Parker he may not have the power to control. But that transformation might also be the only thing that can stop a shocking new threat to the city and those he loves - a powerful villain no one can even see.",
+   "logo": "/dGMb0iSnNp7UMAHkKX63Kh6AJvy.png"
   },
   {
    "title": "Ghost Soldier",
    "poster": "/8Y4oJ5iUs3hgPcDB3SIEmsNYjZk.jpg",
-   "backdrop": "/3yBbNsYEvhpC5IFTOie4muljvsI.jpg"
+   "backdrop": "/3yBbNsYEvhpC5IFTOie4muljvsI.jpg",
+   "kind": "Movie",
+   "year": "2026",
+   "rating": "PG-13",
+   "genres": [
+    "Action",
+    "Thriller"
+   ],
+   "overview": "Henry “Fitz” Fitzgerald has spent years living quietly off the grid, hiding from a past few people know anything about. But when a powerful foreign corporation moves into his hometown to seize his neighbors’ land for a massive payday, Fitz is forced to reveal who he really is: a former Special Forces soldier and advanced weapons developer. Armed with experimental technology, lethal combat skills, and an unwavering code of justice, Fitz wages a one-man war against an enemy that never saw him coming.",
+   "logo": "/4JfpiLomgK3cUFjjaccvNYpU4Lo.png"
   },
   {
    "title": "Ebenezer",
    "poster": "/dW6CyAIlQTsvdJ3bLrCxY2SSchn.jpg",
-   "backdrop": "/274ahmbkJSzdmcWrWSTu9DFv5rp.jpg"
+   "backdrop": "/274ahmbkJSzdmcWrWSTu9DFv5rp.jpg",
+   "kind": "Movie",
+   "year": "2026",
+   "rating": "PG-13",
+   "genres": [
+    "Fantasy",
+    "Comedy"
+   ],
+   "overview": "An elderly miser embarks on a supernatural journey after visits from the ghost of his former business partner and the Spirits of Christmas Past, Present, and Yet to Come force him to confront his past and fight for a second chance at happiness.",
+   "logo": "/7sOSDgy7H5tYKBw4f2kkEcATDTT.png"
   },
   {
    "title": "The Odyssey",
    "poster": "/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg",
-   "backdrop": "/iDiTY1wA35YWzTmXLTtqaxtN6tc.jpg"
+   "backdrop": "/iDiTY1wA35YWzTmXLTtqaxtN6tc.jpg",
+   "kind": "Movie",
+   "year": "2026",
+   "rating": "R",
+   "genres": [
+    "Adventure",
+    "Action"
+   ],
+   "overview": "Odysseus, the legendary King of Ithaca, embarks on a long and perilous journey home following the Trojan War. Throughout his voyage, he is forced to confront the whims of gods, mythological monsters, and trials that stretch both his cunning and his humanity to the breaking point.",
+   "logo": "/kX6ZX4GL7km04332caiOVapR2lb.png"
   },
   {
    "title": "Ray Gunn",
@@ -239,17 +351,17 @@
   <!-- Trending Now -->
   <section class="relative mx-auto max-w-[1212px] pt-8 lg:pt-6" aria-labelledby="trending-title">
     <h2 id="trending-title" class="text-2xl font-bold leading-10 lg:text-[32px]">Trending Now</h2>
-    <div class="relative mt-4 lg:mt-8">
-      <button data-prev type="button" aria-label="Previous titles" class="invisible absolute left-0 top-1/2 z-10 hidden h-[120px] w-6 -translate-y-1/2 items-center justify-center rounded-lg bg-[#1b1b1b] transition-colors hover:bg-[#333] sm:flex">
-        <svg width="9" height="16" viewBox="0 0 9 16" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M8 1 1 8l7 7"/></svg></button>
-      <ol id="row" tabindex="0" aria-labelledby="trending-title" class="no-bar -mx-6 flex gap-[26px] overflow-x-auto pl-10 pr-6 sm:mx-9 sm:gap-11 sm:pl-[29px] sm:pr-0"></ol>
-      <button data-next type="button" aria-label="More titles" class="absolute right-0 top-1/2 z-10 hidden h-[120px] w-6 -translate-y-1/2 items-center justify-center rounded-lg bg-[#1b1b1b] transition-colors hover:bg-[#333] sm:flex">
-        <svg width="9" height="16" viewBox="0 0 9 16" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="m1 1 7 7-7 7"/></svg></button>
+    <div id="trending" class="relative mt-[7px] lg:mt-[23px]">
+      <div data-strip="prev" class="strip invisible left-0 justify-start"><button data-prev type="button" aria-label="Previous titles" class="flex h-[120px] w-6 items-center justify-center rounded-lg bg-[#1b1b1b] transition-colors hover:bg-[#333]">
+        <svg width="9" height="16" viewBox="0 0 9 16" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M8 1 1 8l7 7"/></svg></button></div>
+      <ol id="row" class="no-bar relative flex overflow-x-auto"></ol>
+      <div data-strip="next" class="strip invisible right-0 justify-end"><button data-next type="button" aria-label="More titles" class="flex h-[120px] w-6 items-center justify-center rounded-lg bg-[#1b1b1b] transition-colors hover:bg-[#333]">
+        <svg width="9" height="16" viewBox="0 0 9 16" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="m1 1 7 7-7 7"/></svg></button></div>
     </div>
   </section>
 
   <!-- More Reasons to Join -->
-  <section class="mx-auto max-w-[1212px] pt-14 lg:pt-[75px]" aria-labelledby="reasons-title">
+  <section class="mx-auto max-w-[1212px] pt-[47px] lg:pt-[66px]" aria-labelledby="reasons-title">
     <h2 id="reasons-title" class="text-2xl font-bold leading-10 lg:text-[32px]">More Reasons to Join</h2>
     <ul class="mt-4 grid gap-4 lg:mt-[14px] sm:grid-cols-2 lg:grid-cols-4">
       <li data-tilt data-reveal class="reason flex flex-col rounded-2xl p-6 pt-8 lg:h-[323px] lg:pt-[33px]">
@@ -312,10 +424,26 @@
       <select aria-label="Language" class="h-[33px] w-[123px] appearance-none rounded border border-white/40 bg-[#0f0f0f] pl-8 text-base font-medium leading-none"><option>English</option></select>
       <svg class="pointer-events-none absolute right-4 top-[14px]" width="9" height="5" viewBox="0 0 9 5" fill="currentColor" aria-hidden="true"><path d="M0 0h9L4.500 5z"/></svg>
     </div>
-    <p class="mt-8 lg:-ml-[3px] lg:mt-[38px]">Degeneracy Pakistan</p>
+    <p class="mt-8 lg:-ml-[3px] lg:mt-[38px]">Degeneracy for Degenerates</p>
     <p class="mt-6 text-[13px] text-white/50 lg:-ml-[3px] lg:mt-[35px]">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
   </footer>
 </div>
+
+<dialog id="details" aria-labelledby="details-title">
+  <div class="relative aspect-video overflow-hidden">
+    <div data-art class="absolute inset-0"></div>
+    <div class="fade absolute -inset-px"></div>
+    <h2 id="details-title" class="absolute inset-x-4 bottom-0 text-2xl font-bold leading-tight sm:inset-x-10 sm:text-[32px]"></h2>
+  </div>
+  <button data-close type="button" aria-label="Close" class="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-black/40 transition-colors hover:bg-white/20 focus-visible:-outline-offset-2">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="m4 4 16 16M20 4 4 20"/></svg></button>
+  <div class="px-4 pb-6 pt-4 sm:px-10 sm:pb-10">
+    <ul data-tags class="flex flex-wrap gap-2 text-xs font-medium text-white/70 sm:text-sm sm:leading-[21px] [&>li]:rounded [&>li]:bg-[#414141] [&>li]:px-1 [&>li]:py-[3px]"></ul>
+    <p data-overview class="mt-4 text-sm leading-[1.35] sm:mt-7 sm:text-base sm:leading-[1.35]"></p>
+    <button data-start type="button" class="mt-6 flex h-10 w-full items-center justify-center gap-4 rounded bg-brand text-base font-semibold transition-colors hover:bg-[#c11119] sm:mt-10 sm:h-12 sm:w-[156px] sm:text-lg">Get Started
+      <svg width="10" height="18" viewBox="0 0 10 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m1 1 8 8-8 8"/></svg></button>
+  </div>
+</dialog>
 
 <script type="module">
 const $ = (s, root = document) => root.querySelector(s);
@@ -327,7 +455,7 @@ const tmdb = (path, size) => `https://image.tmdb.org/t/p/${size}${path}`;
 /* ---------- Drawn poster art: the fallback for every title ---------- */
 const palettes = [['#1b1035', '#7b2ff7', '#ff7a59'], ['#04263a', '#0e7c86', '#ffd08a'], ['#2a0a12', '#b3123a', '#ffb199'],
   ['#0b1d3a', '#2b6cb0', '#f6e7c1'], ['#1d2b1a', '#4f8a4b', '#f3d36b'], ['#2b1a0a', '#c4701f', '#ffe2a8']];
-function drawPoster(index, w, h) {
+function drawPoster(index, w, h, lettering = true) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   const g = c.getContext('2d');
@@ -364,6 +492,7 @@ function drawPoster(index, w, h) {
     }
     g.globalAlpha = 1;
   }
+  if (!lettering) return c;
   const words = titles[index].title.toUpperCase().split(' ');
   const lines = words.reduce((a, word) => { const last = a.at(-1); if (last && (last + word).length < (w > h ? 14 : 9)) a[a.length - 1] = `${last} ${word}`; else a.push(word); return a; }, []);
   g.textAlign = 'center'; g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = h / 40;
@@ -431,40 +560,112 @@ await Promise.race([document.fonts.load('40px "Bebas Neue"').catch(() => {}), ne
 const row = $('#row');
 titles.slice(0, 10).forEach((t, i) => {
   const li = document.createElement('li');
-  li.className = 'relative w-[140px] shrink-0 sm:w-[214px]';
-  li.innerHTML = `<div data-tilt class="relative aspect-[214/300] overflow-hidden rounded-lg bg-[#1b1b1b]"></div>
-    <span class="rank pointer-events-none absolute bottom-3 left-[-14px] text-[84px] font-bold leading-[.72] sm:bottom-[25px] sm:left-[-22px] sm:text-[128px]" aria-hidden="true">${i + 1}</span>`;
+  li.innerHTML = `<button type="button" data-tilt aria-haspopup="dialog" class="relative aspect-[214/300] overflow-hidden rounded-lg bg-[#1b1b1b] focus-visible:-outline-offset-2"></button>
+    <span class="rank pointer-events-none font-bold leading-[.72]" aria-hidden="true">${i + 1}</span>`;
+  li.firstChild.setAttribute('aria-label', `${i + 1}. ${t.title}`);
+  li.firstChild.onclick = () => openDetails(i);
   const art = drawPoster(i, 428, 600);
   art.className = 'absolute inset-0 h-full w-full object-cover';
-  art.setAttribute('role', 'img');
-  art.setAttribute('aria-label', t.title);
   li.firstChild.append(art);
   if (t.poster) {
     const img = new Image();
     img.className = art.className;
-    img.alt = t.title;
+    img.alt = '';
     img.onload = () => art.replaceWith(img);
     img.src = tmdb(t.poster, 'w500');
   }
   row.append(li);
 });
-const prev = $('[data-prev]'), next = $('[data-next]');
+const px = (name) => parseFloat(getComputedStyle($('#trending')).getPropertyValue(name));
+const lastScroll = () => row.scrollWidth - row.clientWidth;
+let goal = null; // where a running move will end, so that quick clicks add up
 const updateArrows = () => {
-  prev.classList.toggle('invisible', row.scrollLeft < 4);
-  next.classList.toggle('invisible', row.scrollLeft > row.scrollWidth - row.clientWidth - 4);
+  const at = goal ?? row.scrollLeft;
+  $('[data-strip=prev]').classList.toggle('invisible', at < 4);
+  $('[data-strip=next]').classList.toggle('invisible', at > lastScroll() - 4);
 };
+// Bring the first poster that isn't fully visible to the front, so that none is ever skipped.
 const move = (dir) => {
-  const step = row.children[1].offsetLeft - row.children[0].offsetLeft;
-  const count = Math.max(1, Math.min(5, Math.ceil(row.clientWidth / step - .1)));
-  row.scrollTo({ left: Math.round(row.scrollLeft / step + dir * count) * step, behavior: still ? 'auto' : 'smooth' });
+  const from = goal ?? row.scrollLeft, end = lastScroll(), strip = px('--strip'), peek = px('--peek');
+  const cards = [...row.children].map((li) => ({ start: li.offsetLeft, left: li.offsetLeft + px('--g'), right: li.offsetLeft + li.offsetWidth - px('--g') }));
+  // The area an arrow strip covers doesn't count as visible.
+  const first = from < 4 ? from : from + strip;
+  const last = from + row.clientWidth - (from > end - 4 ? 0 : strip);
+  const stop = (c) => Math.max(0, Math.min(end, c.start - peek)); // scroll position with this poster in front
+  let target;
+  if (dir > 0) {
+    target = cards.find((c) => c.right > last + 1);
+  } else {
+    const hidden = cards.findLast((c) => c.left < first - 1);
+    target = hidden && cards.find((c) => stop(c) + row.clientWidth - strip >= hidden.right);
+  }
+  if (!target) return;
+  goal = stop(target);
+  row.scrollTo({ left: goal, behavior: still ? 'auto' : 'smooth' });
+  updateArrows();
 };
-prev.onclick = () => move(-1);
-next.onclick = () => move(1);
+$('[data-prev]').onclick = () => move(-1);
+$('[data-next]').onclick = () => move(1);
 row.addEventListener('scroll', updateArrows, { passive: true });
+const settled = () => { goal = null; updateArrows(); };
+row.addEventListener('scrollend', settled);
+for (const type of ['pointerdown', 'wheel', 'touchstart']) row.addEventListener(type, settled, { passive: true });
 // Also covers the moment when the Tailwind CDN applies its styles, after this script has run.
 const sizes = new ResizeObserver(updateArrows);
 sizes.observe(row);
 sizes.observe(row.lastElementChild);
+
+/* ---------- Movie details box ---------- */
+const box = $('#details');
+function openDetails(i) {
+  const t = titles[i], heading = $('#details-title');
+  const art = drawPoster(i, 960, 540, false);
+  art.className = 'h-full w-full object-cover';
+  $('[data-art]', box).replaceChildren(art);
+  if (t.backdrop) {
+    const img = new Image();
+    img.className = art.className;
+    img.alt = '';
+    img.onload = () => art.replaceWith(img);
+    img.src = tmdb(t.backdrop, 'w1280');
+  }
+  heading.textContent = t.title;
+  if (t.logo) {
+    const logo = new Image();
+    logo.alt = t.title;
+    logo.className = 'max-h-[72px] max-w-[60%] object-contain object-left-bottom sm:max-h-[120px] sm:max-w-[294px]';
+    logo.onload = () => { if (heading.textContent === t.title) heading.replaceChildren(logo); };
+    logo.src = tmdb(t.logo, 'w500');
+  }
+  $('[data-tags]', box).replaceChildren(...[t.year, t.rating, t.kind, ...(t.genres ?? [])].filter(Boolean).map((text) => {
+    const li = document.createElement('li');
+    li.textContent = text;
+    return li;
+  }));
+  $('[data-overview]', box).textContent = t.overview ?? '';
+  // Stop the page scrolling without letting it shift when its scrollbar goes away.
+  const bar = innerWidth - document.documentElement.clientWidth;
+  document.documentElement.style.cssText = `overflow: hidden; padding-right: ${bar}px`;
+  box.showModal();
+  box.scrollTop = 0;
+}
+const closeDetails = (then) => {
+  if (box.classList.contains('closing')) return;
+  box.classList.add('closing');
+  setTimeout(() => { box.classList.remove('closing'); box.close(); then?.(); }, still ? 0 : 150);
+};
+box.addEventListener('close', () => { document.documentElement.style.cssText = ''; });
+box.addEventListener('cancel', (e) => { e.preventDefault(); closeDetails(); });
+// Only a press that both starts and ends on the backdrop closes the box.
+let pressedOutside = false;
+box.addEventListener('pointerdown', (e) => { pressedOutside = e.target === box; });
+box.addEventListener('click', (e) => { if (e.target === box && pressedOutside) closeDetails(); });
+$('[data-close]').onclick = () => closeDetails();
+$('[data-start]').onclick = () => closeDetails(() => {
+  const email = $('#email-0');
+  email.focus({ preventScroll: true });
+  email.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+});
 
 /* ---------- Hover tilt and scroll reveals ---------- */
 if (!still) {

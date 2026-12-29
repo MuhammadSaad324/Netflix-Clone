@@ -17,7 +17,7 @@ Two ways to drive Chrome:
 2. **Edit** `index.html`.
 3. **Screenshot** at 1920:
    ```bash
-   node .claude/skills/chrome-devtools/scripts/screenshot.mjs --out screenshots/home.png --eval "document.querySelector('[data-next]').click()"
+   node .claude/skills/chrome-devtools/scripts/screenshot.mjs --out screenshots/home.png --eval "document.querySelector('#row').scrollLeft = 1246"
    ```
    The `--eval` moves the carousel to titles 6–10, which is the state in the reference.
 4. **Compare:**

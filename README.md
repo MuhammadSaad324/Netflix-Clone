@@ -1,6 +1,6 @@
 # Degeneracy
 
-A streaming-service homepage modelled on the layout of netflix.com, with its own name and wordmark. Three.js adds a drifting 3D poster wall, a glowing curve and light particles. The forms check the email address but send nothing.
+A streaming-service homepage modelled on the layout of netflix.com, with its own name and wordmark. Three.js adds a drifting 3D poster wall, a glowing curve and light particles. Clicking a trending title opens a box with its details. The forms check the email address but send nothing.
 
 ## Tech stack
 
